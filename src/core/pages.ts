@@ -87,8 +87,7 @@ function firstHeading(body: string): string | null {
  * `wikiDir` is a parameter, not a module-level constant — see
  * `findRepoRoot`. Callers pass `path.join(findRepoRoot(cwd), "wiki")`.
  */
-export function loadPages(wikiDir: string): Page[] {
-  const docsDir = path.join(wikiDir, "docs");
+export function loadPages(wikiDir: string, docsDir: string = path.join(wikiDir, "docs")): Page[] {
   if (!fs.existsSync(docsDir)) return [];
 
   // Mirrors the reference's `REPO_ROOT = path.resolve(WIKI_DIR, "..")`, now

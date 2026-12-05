@@ -6,6 +6,8 @@ export interface InitAnswers {
   searchLang?: string;
   tagline?: string;
   taglineLong?: string;
+  docsDir?: string;
+  docsPath?: string;
 }
 
 const PLACEHOLDER_KEYS: Record<string, keyof InitAnswers> = {
@@ -16,6 +18,8 @@ const PLACEHOLDER_KEYS: Record<string, keyof InitAnswers> = {
   SEARCH_LANG: "searchLang",
   TAGLINE: "tagline",
   TAGLINE_LONG: "taglineLong",
+  DOCS_DIR: "docsDir",
+  DOCS_PATH: "docsPath",
 };
 
 const PLACEHOLDER_FLAGS: Record<keyof InitAnswers, string> = {
@@ -26,12 +30,14 @@ const PLACEHOLDER_FLAGS: Record<keyof InitAnswers, string> = {
   searchLang: "--search-lang",
   tagline: "--tagline",
   taglineLong: "--tagline-long",
+  docsDir: "--docs-dir",
+  docsPath: "--docs-dir",
 };
 
 export function substitutePlaceholders(content: string, answers: InitAnswers): string {
   return content.replace(/\{\{(\w+)\}\}/g, (match, name: string) => {
     const key = PLACEHOLDER_KEYS[name];
-    // Unknown {{...}} tokens aren't one of our 7 — leave them untouched rather
+    // Unknown {{...}} tokens aren't one of ours — leave them untouched rather
     // than guess; the only 3 template files that use placeholders are grep-verified
     // (design.md) to use only these names.
     if (!key) return match;

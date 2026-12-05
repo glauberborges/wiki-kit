@@ -84,6 +84,20 @@ describe("lint command", () => {
     expect(lines.at(-1)).toMatch(/^\n1 pages · 1 error\(s\) · 0 warning\(s\)$/);
   });
 
+  it("reads pages from docs.dir when the config points outside wiki/", () => {
+    writeFileSync(join(repoRoot, "wiki", "wiki-kit.config.yaml"), `${CONFIG}\ndocs:\n  dir: docs\n`);
+    const docsDir = join(repoRoot, "docs", "architecture");
+    mkdirSync(docsDir, { recursive: true });
+    writeFileSync(join(docsDir, "overview.md"), ["---", "type: Architecture", "title: Overview", "---", "", "Body.", ""].join("\n"));
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    run([]);
+
+    const lines = log.mock.calls.map((c) => c[0] as string);
+    expect(lines[0]).toMatch(/^✗ docs\/architecture\/overview\.md: /);
+    expect(lines.at(-1)).toMatch(/1 pages/);
+  });
+
   it("plain lint exits non-zero when an error finding exists", () => {
     buildErrorOnlyFixture(repoRoot);
     vi.spyOn(console, "log").mockImplementation(() => {});
