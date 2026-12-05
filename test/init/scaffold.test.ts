@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { question, close } = vi.hoisted(() => ({
@@ -198,5 +199,22 @@ describe("scaffold", () => {
         f.startsWith("wiki/") || f === ".claude/agents/wiki.md" || f === ".github/workflows/wiki.yml";
       expect(allowed).toBe(true);
     }
+  });
+});
+
+describe("Docusaurus template dependencies", () => {
+  // Docusaurus refuses to build when official packages differ in version, and
+  // a caret on one of them (theme-mermaid had `^3.10.1`) drifts to the next
+  // patch on a fresh install. Duplicate theme-common copies also split React
+  // context: "useColorMode is called outside the <ColorModeProvider>".
+  it("pins every @docusaurus/* package to the same exact version", () => {
+    const pkg = JSON.parse(
+      readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../wiki-kit/assets/wiki-docusaurus/package.json"), "utf8"),
+    ) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
+    const versions = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })
+      .filter(([name]) => name.startsWith("@docusaurus/"))
+      .map(([, v]) => v);
+    expect(versions.every((v) => /^\d+\.\d+\.\d+$/.test(v))).toBe(true);
+    expect(new Set(versions).size).toBe(1);
   });
 });

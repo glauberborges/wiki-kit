@@ -44,6 +44,8 @@ const config = {
         // Local search: the site works offline, no Algolia and no API key.
         language: ['{{SEARCH_LANG}}', 'en'],
         docsRouteBasePath: '/',
+        // Defaults to 'docs' relative to the site — wrong when pages live elsewhere.
+        docsDir: '{{DOCS_PATH}}',
         indexBlog: false,
         highlightSearchTermsOnTargetPage: true,
       }),

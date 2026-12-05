@@ -160,6 +160,7 @@ describe("wiki-kit init", () => {
     expect(config).toContain("docs:\n  dir: docs\n");
     const site = readFileSync(join(repoRoot, "wiki", "docusaurus.config.js"), "utf8");
     expect(site).toContain("path: '../docs',");
+    expect(site).toContain("docsDir: '../docs',");
     expect(site).toContain("tree/main/docs/${docPath}");
     expect(existsSync(join(repoRoot, "wiki", "docs"))).toBe(false);
     expect(existsSync(join(repoRoot, "docs"))).toBe(false);
