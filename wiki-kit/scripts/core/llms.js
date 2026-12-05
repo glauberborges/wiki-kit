@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { resolveDocsDir } from "./config.js";
 import { buildSourceMap } from "./pages.js";
 /**
  * Title/tagline live in the site engine's own config — Docusaurus's
@@ -157,7 +158,7 @@ const kb = (s) => `${(Buffer.byteLength(s) / 1024).toFixed(1)} KB`;
  * `config.output.artifacts`.
  */
 export function writeArtifacts(pages, wikiDir, repoRoot, config) {
-    const docsDir = path.join(wikiDir, "docs");
+    const docsDir = resolveDocsDir(repoRoot, config);
     if (pages.length === 0) {
         throw new Error(`No pages found under ${docsDir} — nothing to generate.`);
     }

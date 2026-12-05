@@ -6,7 +6,7 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { WikiKitConfig } from "./config.js";
+import { resolveDocsDir, type WikiKitConfig } from "./config.js";
 import { buildSourceMap, type Page } from "./pages.js";
 
 export interface SiteMeta {
@@ -171,7 +171,7 @@ const kb = (s: string): string => `${(Buffer.byteLength(s) / 1024).toFixed(1)} K
  * `config.output.artifacts`.
  */
 export function writeArtifacts(pages: Page[], wikiDir: string, repoRoot: string, config: WikiKitConfig): void {
-  const docsDir = path.join(wikiDir, "docs");
+  const docsDir = resolveDocsDir(repoRoot, config);
   if (pages.length === 0) {
     throw new Error(`No pages found under ${docsDir} — nothing to generate.`);
   }

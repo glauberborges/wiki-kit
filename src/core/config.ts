@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join, normalize, sep } from "node:path";
 import { parseFrontMatter } from "./frontmatter.js";
 
 export type RuleSeverity = "error" | "warn" | "off";
@@ -9,9 +9,13 @@ export interface WikiKitConfig {
   okf: { types: string[] };
   output: { dir: string; artifacts: string[]; "llms-max-kb": number };
   hub?: { repo: string; branch: string };
+  docs?: { dir: string };
 }
 
-const CONFIG_FILE = "wiki-kit.config.yaml";
+/** Where pages live when the config has no `docs:` block — the layout `init` scaffolds. */
+export const DEFAULT_DOCS_DIR = "wiki/docs";
+
+export const CONFIG_FILE = "wiki-kit.config.yaml";
 const SEVERITIES: ReadonlySet<string> = new Set(["error", "warn", "off"]);
 
 // Distinct from a plain Error so callers (e.g. `init`, which writes this file
@@ -104,5 +108,33 @@ export function loadConfig(wikiDir: string): WikiKitConfig {
     };
   }
 
+  if (raw.docs !== undefined) {
+    const docsRaw = asRecord(raw.docs, "docs", filePath);
+    const dir = asString(docsRaw.dir, "docs.dir", filePath);
+    // Repo-relative and inside the repo: lint, affected and llms compare git
+    // paths, and a page outside the repo has no history to compare against.
+    if (!isRepoRelativeDir(dir)) {
+      fail(filePath, "docs.dir", `must be a path relative to the repository root, inside it (e.g. "docs") — got "${dir}"`);
+    }
+    config.docs = { dir };
+  }
+
   return config;
+}
+
+/** True for a relative path that stays inside the repository (shared with `init`'s `--docs-dir`). */
+export function isRepoRelativeDir(dir: string): boolean {
+  if (dir.trim() === "" || isAbsolute(dir)) return false;
+  const first = normalize(dir).split(sep)[0];
+  return first !== ".." && first !== ".";
+}
+
+/**
+ * Absolute path of the pages directory: `docs.dir` from the config, or
+ * `wiki/docs` when absent. Lets a repo that already keeps its docs elsewhere
+ * (e.g. `docs/` at the root) adopt the wiki without moving them — the site and
+ * the scripts read that directory in place.
+ */
+export function resolveDocsDir(repoRoot: string, config: WikiKitConfig): string {
+  return join(repoRoot, config.docs?.dir ?? DEFAULT_DOCS_DIR);
 }

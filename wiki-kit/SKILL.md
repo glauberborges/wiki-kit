@@ -44,7 +44,7 @@ as git itself). Run them with `node`, e.g. `node scripts/commands/lint.js`.
 
 ## Init
 
-Scaffolds a new wiki: `wiki/docs/`, `wiki-kit.config.yaml`, `AUTHORING.md`, a site (Docusaurus
+Scaffolds a new wiki: `wiki/docs/` (or reads an existing docs directory, see `--docs-dir`), `wiki-kit.config.yaml`, `AUTHORING.md`, a site (Docusaurus
 or Mintlify), `.claude/agents/wiki.md`, a CI file, and the vendored verification scripts.
 
 **1. Ask the user** (don't guess):
@@ -70,10 +70,17 @@ node scripts/commands/init.js \
   --project "Acme API" --org acme --tagline "Payments API" \
   --tagline-long "Handles checkout and refunds." \
   [--engine docusaurus|mintlify] \
-  [--locale en] [--repo <dir-name-default>] [--hub-repo owner/hub] [--hub-branch main] [--force]
+  [--locale en] [--repo <dir-name-default>] [--hub-repo owner/hub] [--hub-branch main] \
+  [--docs-dir docs] [--force]
 ```
 
 `--engine` defaults to `docusaurus` when omitted.
+
+`--docs-dir` (Docusaurus only) is for a repo that already keeps its docs somewhere else, e.g.
+`docs/` at the root: the site and the scripts read that directory in place, `init` writes
+`docs: { dir: docs }` to the config and scaffolds no starter pages. Ask before using it — it's
+the answer to "we already have docs", not a default. Wherever this file says `wiki/docs/`,
+read the configured directory instead.
 
 It detects the stack from whatever manifest it finds (`go.mod`, `composer.json`,
 `package.json`, `pyproject.toml`, ...) and picks a CI file: `.github/workflows/wiki.yml` if
@@ -210,6 +217,8 @@ output:
   dir: static
   artifacts: [llms, llms-full, map, okf]
   llms-max-kb: 8
+docs:              # only present if init got --docs-dir; default is wiki/docs
+  dir: docs        # repo-relative, must stay inside the repo
 hub:               # only present if init's hub question was answered yes
   repo: owner/hub-repo-name
   branch: main

@@ -3,7 +3,7 @@
 // (lines 514-527), translated to English.
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { loadConfig } from "../core/config.js";
+import { loadConfig, resolveDocsDir } from "../core/config.js";
 import { runCli } from "../core/entrypoint.js";
 import { runLintRules } from "../core/lint-rules.js";
 import { findRepoRoot, loadPages } from "../core/pages.js";
@@ -16,8 +16,8 @@ export function run(args) {
     });
     const repoRoot = findRepoRoot(process.cwd());
     const wikiDir = join(repoRoot, "wiki");
-    const pages = loadPages(wikiDir);
     const config = loadConfig(wikiDir);
+    const pages = loadPages(wikiDir, resolveDocsDir(repoRoot, config));
     const findings = runLintRules(pages, repoRoot, wikiDir, config);
     for (const finding of findings) {
         const mark = finding.severity === "error" ? "✗" : "!";

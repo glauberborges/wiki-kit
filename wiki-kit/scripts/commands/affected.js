@@ -6,6 +6,8 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { bareBranch, computeAffected, resolveBase } from "../core/base-ref.js";
+import { existsSync } from "node:fs";
+import { CONFIG_FILE, loadConfig, resolveDocsDir } from "../core/config.js";
 import { runCli } from "../core/entrypoint.js";
 import { findRepoRoot, loadPages } from "../core/pages.js";
 function printAffected(result, base) {
@@ -57,8 +59,12 @@ export function run(args) {
     });
     const repoRoot = findRepoRoot(process.cwd());
     const wikiDir = join(repoRoot, "wiki");
-    const docsDir = join(wikiDir, "docs");
-    const pages = loadPages(wikiDir);
+    // affected never needed the config before `docs.dir` existed — keep it
+    // runnable without one, falling back to the default layout.
+    const docsDir = existsSync(join(wikiDir, CONFIG_FILE))
+        ? resolveDocsDir(repoRoot, loadConfig(wikiDir))
+        : join(wikiDir, "docs");
+    const pages = loadPages(wikiDir, docsDir);
     const { ref: base, from: baseFrom } = resolveBase(values.base ?? null, process.env, repoRoot);
     const result = computeAffected(pages, repoRoot, docsDir, wikiDir, base, baseFrom);
     printAffected(result, base);

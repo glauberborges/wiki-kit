@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ConfigError, loadConfig } from "../../src/core/config.js";
+import { ConfigError, loadConfig, resolveDocsDir } from "../../src/core/config.js";
 
 let wikiDir: string;
 
@@ -46,6 +46,23 @@ describe("loadConfig", () => {
   it("parses the optional hub block when present", () => {
     writeConfig(`${VALID}\nhub:\n  repo: acme/wiki-hub\n  branch: main\n`);
     expect(loadConfig(wikiDir).hub).toEqual({ repo: "acme/wiki-hub", branch: "main" });
+  });
+
+  it("resolves pages to wiki/docs when there is no docs: block", () => {
+    writeConfig(VALID);
+    expect(resolveDocsDir("/repo", loadConfig(wikiDir))).toBe(join("/repo", "wiki", "docs"));
+  });
+
+  it("resolves pages to docs.dir, relative to the repo root, when the block is present", () => {
+    writeConfig(`${VALID}\ndocs:\n  dir: docs\n`);
+    const config = loadConfig(wikiDir);
+    expect(config.docs).toEqual({ dir: "docs" });
+    expect(resolveDocsDir("/repo", config)).toBe(join("/repo", "docs"));
+  });
+
+  it.each(["../docs", "/abs/docs", "."])("rejects docs.dir %s, which is not inside the repo", (dir) => {
+    writeConfig(`${VALID}\ndocs:\n  dir: "${dir}"\n`);
+    expect(() => loadConfig(wikiDir)).toThrow(/docs\.dir/);
   });
 
   it("loads the shipped Docusaurus template config unmodified", () => {

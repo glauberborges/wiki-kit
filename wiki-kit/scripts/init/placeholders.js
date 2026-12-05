@@ -6,6 +6,8 @@ const PLACEHOLDER_KEYS = {
     SEARCH_LANG: "searchLang",
     TAGLINE: "tagline",
     TAGLINE_LONG: "taglineLong",
+    DOCS_DIR: "docsDir",
+    DOCS_PATH: "docsPath",
 };
 const PLACEHOLDER_FLAGS = {
     project: "--project",
@@ -15,11 +17,13 @@ const PLACEHOLDER_FLAGS = {
     searchLang: "--search-lang",
     tagline: "--tagline",
     taglineLong: "--tagline-long",
+    docsDir: "--docs-dir",
+    docsPath: "--docs-dir",
 };
 export function substitutePlaceholders(content, answers) {
     return content.replace(/\{\{(\w+)\}\}/g, (match, name) => {
         const key = PLACEHOLDER_KEYS[name];
-        // Unknown {{...}} tokens aren't one of our 7 — leave them untouched rather
+        // Unknown {{...}} tokens aren't one of ours — leave them untouched rather
         // than guess; the only 3 template files that use placeholders are grep-verified
         // (design.md) to use only these names.
         if (!key)

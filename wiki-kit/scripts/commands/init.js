@@ -5,6 +5,7 @@
 // templates, pick a CI file.
 import { parseArgs } from "node:util";
 import { basename, join } from "node:path";
+import { DEFAULT_DOCS_DIR, isRepoRelativeDir } from "../core/config.js";
 import { runCli } from "../core/entrypoint.js";
 import { findRepoRoot } from "../core/pages.js";
 import { detectStack } from "../init/detect-stack.js";
@@ -18,6 +19,20 @@ function resolveEngine(raw) {
     if (raw === "docusaurus" || raw === "mintlify")
         return raw;
     throw new Error(`--engine "${raw}" is not supported — only "docusaurus" or "mintlify".`);
+}
+function resolveDocsDirFlag(raw, engine) {
+    if (raw === undefined)
+        return DEFAULT_DOCS_DIR;
+    const dir = raw.replace(/\/+$/, "");
+    if (!isRepoRelativeDir(dir)) {
+        throw new Error(`--docs-dir "${raw}" must be a path relative to the repository root, inside it (e.g. "docs").`);
+    }
+    // Mintlify resolves pages relative to docs.json in wiki/ — it has no
+    // equivalent of Docusaurus's `path`, so pages elsewhere would never render.
+    if (engine === "mintlify" && dir !== DEFAULT_DOCS_DIR) {
+        throw new Error(`--docs-dir is only supported with --engine docusaurus — Mintlify reads pages from wiki/ only.`);
+    }
+    return dir;
 }
 export async function run(args) {
     const { values } = parseArgs({
@@ -33,10 +48,13 @@ export async function run(args) {
             "hub-repo": { type: "string" },
             "hub-branch": { type: "string" },
             engine: { type: "string" },
+            "docs-dir": { type: "string" },
             force: { type: "boolean", default: false },
         },
         strict: true,
     });
+    const engine = resolveEngine(values.engine);
+    const docsDir = resolveDocsDirFlag(values["docs-dir"], engine);
     const repoRoot = findRepoRoot(process.cwd());
     reportDetectedStack(repoRoot);
     const locale = values.locale ?? DEFAULT_LOCALE;
@@ -50,7 +68,8 @@ export async function run(args) {
         searchLang: values["search-lang"] ?? locale.split("-")[0],
         tagline: values.tagline,
         taglineLong: values["tagline-long"],
-        engine: resolveEngine(values.engine),
+        engine,
+        docsDir,
         hub: values["hub-repo"] !== undefined
             ? { repo: values["hub-repo"], branch: values["hub-branch"] ?? "main" }
             : null,

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
+import { DEFAULT_DOCS_DIR } from "../core/config.js";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { selectCi } from "./ci-select.js";
@@ -44,6 +45,13 @@ function walkFiles(dir) {
     }
     return out;
 }
+/** Only written when pages live outside `wiki/docs` — the default layout keeps the config byte-identical. */
+function withDocsBlock(content, docsDir) {
+    if (docsDir === undefined || docsDir === DEFAULT_DOCS_DIR)
+        return content;
+    const base = content.endsWith("\n") ? content : `${content}\n`;
+    return `${base}docs:\n  dir: ${docsDir}\n`;
+}
 function withHubBlock(content, hub) {
     if (!hub)
         return content;
@@ -53,7 +61,9 @@ function withHubBlock(content, hub) {
 function renderFile(absSrc, answers, wikiRelPath) {
     const raw = readFileSync(absSrc, "utf8");
     const rendered = raw.includes("{{") ? substitutePlaceholders(raw, answers) : raw;
-    return wikiRelPath === CONFIG_TEMPLATE_REL ? withHubBlock(rendered, answers.hub) : rendered;
+    return wikiRelPath === CONFIG_TEMPLATE_REL
+        ? withDocsBlock(withHubBlock(rendered, answers.hub), answers.docsDir)
+        : rendered;
 }
 function makeEntry(repoRoot, absPath, content) {
     return { relPath: relative(repoRoot, absPath), absPath, content };
@@ -62,8 +72,13 @@ function buildPlan(repoRoot, answers, ci) {
     const assetsRoot = resolvePackageDir("assets");
     const entries = [];
     const wikiAssetRoot = join(assetsRoot, `wiki-${answers.engine}`);
+    // Pages living elsewhere (`--docs-dir`) are the repo's own — the starter
+    // pages under the template's docs/ would land in a directory nothing reads.
+    const externalDocs = answers.docsDir !== DEFAULT_DOCS_DIR;
     for (const absSrc of walkFiles(wikiAssetRoot)) {
         const rel = relative(wikiAssetRoot, absSrc);
+        if (externalDocs && rel.split(sep)[0] === "docs")
+            continue;
         const absTarget = join(repoRoot, "wiki", rel);
         entries.push(makeEntry(repoRoot, absTarget, renderFile(absSrc, answers, rel)));
     }
@@ -121,7 +136,10 @@ function conflictMessage(verb, files) {
 /** Idempotent template copy into `<repoRoot>/wiki`, `.claude/agents/wiki.md`, and the selected CI file. */
 export async function scaffold(repoRoot, answers, opts) {
     const ci = selectCi(repoRoot);
-    const plan = buildPlan(repoRoot, answers, ci);
+    const docsDir = answers.docsDir ?? DEFAULT_DOCS_DIR;
+    // The site lives in wiki/, so Docusaurus's `path` is relative to it.
+    const docsPath = relative("wiki", docsDir).split(sep).join("/");
+    const plan = buildPlan(repoRoot, { ...answers, docsDir, docsPath }, ci);
     const toWrite = [];
     const skipped = [];
     const conflicting = [];

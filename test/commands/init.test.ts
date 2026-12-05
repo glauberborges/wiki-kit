@@ -151,6 +151,37 @@ describe("wiki-kit init", () => {
     expect(existsSync(join(repoRoot, "wiki", "docusaurus.config.js"))).toBe(false);
   });
 
+  it("points the site and config at --docs-dir and scaffolds no starter pages", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await run([...BASE_FLAGS, "--docs-dir", "docs/"]);
+
+    const config = readFileSync(join(repoRoot, "wiki", "wiki-kit.config.yaml"), "utf8");
+    expect(config).toContain("docs:\n  dir: docs\n");
+    const site = readFileSync(join(repoRoot, "wiki", "docusaurus.config.js"), "utf8");
+    expect(site).toContain("path: '../docs',");
+    expect(site).toContain("tree/main/docs/${docPath}");
+    expect(existsSync(join(repoRoot, "wiki", "docs"))).toBe(false);
+    expect(existsSync(join(repoRoot, "docs"))).toBe(false);
+  });
+
+  it("keeps the default layout without a docs: block when --docs-dir is omitted", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await run(BASE_FLAGS);
+
+    expect(readFileSync(join(repoRoot, "wiki", "wiki-kit.config.yaml"), "utf8")).not.toContain("docs:");
+    expect(readFileSync(join(repoRoot, "wiki", "docusaurus.config.js"), "utf8")).toContain("path: 'docs',");
+    expect(existsSync(join(repoRoot, "wiki", "docs", "index.md"))).toBe(true);
+  });
+
+  it("rejects a --docs-dir outside the repo, and with Mintlify", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await expect(run([...BASE_FLAGS, "--docs-dir", "../docs"])).rejects.toThrow(/--docs-dir/);
+    await expect(run([...BASE_FLAGS, "--engine", "mintlify", "--docs-dir", "docs"])).rejects.toThrow(/--docs-dir/);
+  });
+
   it("fails naming the flag on an unsupported --engine", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
 

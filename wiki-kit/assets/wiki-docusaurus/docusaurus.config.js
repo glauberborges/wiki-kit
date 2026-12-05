@@ -56,9 +56,12 @@ const config = {
       /** @type {import('@docusaurus/preset-classic').Options} */
       ({
         docs: {
+          path: '{{DOCS_PATH}}',
           routeBasePath: '/', // docs-only mode: the wiki is the whole site
           sidebarPath: './sidebars.js',
-          editUrl: 'https://github.com/{{ORG}}/{{REPO}}/tree/main/wiki/',
+          // A function, not a string: a string gets the path relative to wiki/
+          // appended, which reads `../docs/...` when pages live outside it.
+          editUrl: ({docPath}) => `https://github.com/{{ORG}}/{{REPO}}/tree/main/{{DOCS_DIR}}/${docPath}`,
         },
         blog: false,
         theme: {
